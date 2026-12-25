@@ -1,0 +1,57 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Query,
+  Body,
+  HttpCode,
+} from '@nestjs/common';
+import { BooksService } from './books.service.js';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import {
+  CreateBookSchema,
+  UpdateBookSchema,
+  QueryBooksSchema,
+  SearchBooksSchema,
+  BookIdSchema,
+  type CreateBookDto,
+  type UpdateBookDto,
+  type QueryBooksDto,
+  type SearchBooksDto,
+  type BookIdDto,
+} from './schemas/book.schema.js';
+@Controller({ path: 'books', version: '1' })
+export class BooksController {
+  constructor(private readonly booksService: BooksService) {}
+  @Get()
+  findAll(@Query(new ZodValidationPipe(QueryBooksSchema)) query: QueryBooksDto) {
+    return this.booksService.findAll(query);
+  }
+  @Get('search')
+  async search(@Query(new ZodValidationPipe(SearchBooksSchema)) query: SearchBooksDto) {
+    return { data: await this.booksService.search(query.q) };
+  }
+  @Get(':id')
+  findOne(@Param(new ZodValidationPipe(BookIdSchema)) { id }: BookIdDto) {
+    return this.booksService.findOne(id);
+  }
+  @Post()
+  create(@Body(new ZodValidationPipe(CreateBookSchema)) dto: CreateBookDto) {
+    return this.booksService.create(dto);
+  }
+  @Patch(':id')
+  update(
+    @Param(new ZodValidationPipe(BookIdSchema)) { id }: BookIdDto,
+    @Body(new ZodValidationPipe(UpdateBookSchema)) dto: UpdateBookDto,
+  ) {
+    return this.booksService.update(id, dto);
+  }
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@Param(new ZodValidationPipe(BookIdSchema)) { id }: BookIdDto): Promise<void> {
+    await this.booksService.remove(id);
+  }
+}
